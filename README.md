@@ -1,54 +1,53 @@
 # Repository Dependency Automation (Renovate)
 
-This repository uses [Renovate](https://docs.renovatebot.com/) to automatically monitor, test, and update dependencies. Centralizing this configuration ensures consistent dependency guardrails across our organization.
+This repository holds the centralized [Renovate](https://docs.renovatebot.com/) preset (`default.json`) shared across `MCSynergy-Company` repositories (`"extends": ["local>MCSynergy-Company/renovate-config"]`).
 
-## ⚙️ Core Guardrails
+## Core Guardrails
 
-* **Timezone**: Set to `Europe/Amsterdam` to align update schedules with localized working hours.
-* **Guard Band (`minimumReleaseAge`)**: Standard updates are delayed by **3 days** after their initial release. This protects our builds from immediate, faulty upstream releases (e.g., a broken minor version yanked shortly after launch).
-* **Automerge**: Disabled (`false`). All dependency upgrades must pass through human code review and regular CI/CD checks before entering production.
-
----
-
-## 🔍 Digest Pinning & Developer Readability
-
-To maximize build reproducibility without sacrificing developer readability, this configuration enforces global SHA/digest pinning (`:pinDigests`) while ensuring human-readable versions are **always** preserved or generated:
-
-* **Docker Images**: 
-  * Every image is pinned to an immutable `@sha256` digest.
-  * If a developer omits a version tag (implicitly using `latest`), Renovate will automatically look up the active underlying semantic version and rewrite the definition to include both the human-readable tag and the SHA (e.g., `image: postgis/postgis:16-3.4@sha256:...`).
-* **GitHub Actions**: 
-  * Actions are pinned to strict commit SHAs for security. 
-  * Renovate automatically appends an inline comment with the human-readable version tag (e.g., `uses: actions/checkout@b4ffde... # v4.1.1`) so developers can easily see what version is running at a glance.
+* **Timezone**: `Europe/Amsterdam`.
+* **Supply-Chain Quarantine (`minimumReleaseAge`)**: Standard updates wait **3 days** after release to avoid newly published broken or compromised packages.
+* **Automerge**: Disabled (`false`). All PRs go through CI checks and human review.
+* **Rate Limits & Dashboard**: `prConcurrentLimit: 4`, `prHourlyLimit: 2`, and `dependencyDashboard: true` keep PR queues manageable.
+* **No Semver Range Pinning / No Lockfile Maintenance Noise**: `:pinAllExceptPeerDependencies` and `lockFileMaintenance` are disabled so apps keep clean `^`/`~` ranges in `package.json` while lockfiles, Docker digests, and GitHub Action SHAs stay pinned.
 
 ---
 
-## 🛡️ Security Strategy
+## Digest & SHA Pinning
 
-Security vulnerabilities bypass standard delay constraints to ensure rapid patching.
-
-* **Immediate Execution**: Vulnerability patches run `at any time` and ignore the 3-day buffer rule (`minimumReleaseAge: null`).
-* **Isolation**: Security fixes are grouped into a dedicated PR titled **"Security Fixes"** and tagged with a `security` label for immediate visibility.
+* **Docker Images** (`docker:pinDigests`): Base images are pinned to immutable `@sha256` digests while preserving semantic tags. Untagged or `:latest` images are resolved to explicit version tags.
+* **GitHub Actions** (`helpers:pinGitHubActionDigests`): Actions and reusable workflows are pinned to full 40-character commit SHAs with inline version comments (e.g., `# v6.0.2`).
 
 ---
 
-## 📦 Custom Package Registries
+## Security Strategy (Immediate Priority)
 
-For `.NET / C#` projects, Renovate is configured to look beyond the public NuGet gallery to check for internal releases:
+* **Dual Advisory Sources**: Uses both GitHub Dependabot Alerts (`vulnerabilityAlerts`) and [OSV.dev](https://osv.dev) (`osvVulnerabilityAlerts`).
+* **Immediate Bypass**: Vulnerability fixes bypass the 3-day release-age buffer (`minimumReleaseAge: null`) and weekly schedule (`at any time`).
+* **Isolation**: Both `vulnerabilityAlerts` and a trailing `matchJsonata` rule force security updates into a dedicated **`Security Fixes`** PR (`security` label, `prPriority: 10`) so they are never swallowed into the weekly non-major batch.
+
+---
+
+## Custom Package Registries
+
+For `.NET / C#` projects, Renovate checks both:
 1. **Public**: `https://api.nuget.org/v3/index.json`
 2. **Internal**: `https://nuget.riderapp.nl/v3/index.json`
 
 ---
 
-## 🗂️ PR Grouping & Scheduling Rules
-
-To prevent developers from experiencing "PR fatigue," updates are sorted into specific streams:
+## PR Grouping & LTS Rules
 
 ### 1. Weekly Non-Major Updates
-* **Target**: Minor and patch updates for packages that are already at version `1.0.0` or higher.
-* **Schedule**: Delivered **Monday mornings before 8:00 AM Amsterdam time**. 
-* **Behavior**: All matching updates are batched into a single, combined Pull Request to keep the repository history clean.
+* **Target**: All `minor`, `patch`, `digest`, and `pinDigest` updates (including `0.x` packages, Docker digests, and GitHub Action SHAs).
+* **Schedule**: Batched into a single PR every **Monday before 8:00 AM Amsterdam time**.
 
 ### 2. Internal RideR Updates
-* **Target**: Packages originating from our own ecosystem (`MCSynergy.RideR.*`).
-* **Behavior**: Separated into an independent tracking group. This ensures internal organizational alignment doesn't get lost or bundled alongside public open-source updates.
+* **Target**: Internal NuGet packages matching `^MCSynergy\.RideR`.
+* **Behavior**: Grouped separately and delivered **immediately** (`at any time`, `minimumReleaseAge: null`).
+
+### 3. .NET 10 LTS Policy
+* **Target**: `Microsoft.*`, `System.*`, `Npgsql.EntityFrameworkCore*`, and `mcr.microsoft.com/dotnet/*`.
+* **Behavior**: `allowedVersions: "<11.0.0"` blocks non-LTS `.NET 11` (STS) major bumps until the organization upgrades to the next LTS release.
+
+### 4. Grouped Major Updates
+* Related ecosystems (`NATS.Client.*`, `Serilog.*`) are grouped into one major PR per family instead of separate PRs per sub-package.

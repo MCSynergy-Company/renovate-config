@@ -1,19 +1,32 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:best-practices",
-    "docker:pinDigests",
-    "helpers:pinGitHubActionDigests"
+    "config:best-practices"
   ],
+  "ignorePresets": [
+    ":pinAllExceptPeerDependencies",
+    ":pinOnlyDevDependencies",
+    ":pinDevDependencies"
+  ],
+  "rangeStrategy": "auto",
   "automerge": false,
   "timezone": "Europe/Amsterdam",
   "minimumReleaseAge": "3 days",
+  "prConcurrentLimit": 4,
+  "prHourlyLimit": 2,
+  "separateMultipleMajor": true,
+  "lockFileMaintenance": {
+    "enabled": false
+  },
+  "osvVulnerabilityAlerts": true,
   "vulnerabilityAlerts": {
     "enabled": true,
     "minimumReleaseAge": null,
     "schedule": ["at any time"],
     "groupName": "Security Fixes",
-    "addLabels": ["security"]
+    "groupSlug": "security-fixes",
+    "addLabels": ["security"],
+    "prPriority": 10
   },
   "nuget": {
     "registryUrls": [
@@ -23,25 +36,59 @@
   },
   "packageRules": [
     {
-      "description": "Bundle stable minor and patch updates into a single weekly PR to reduce pull request noise.",
-      "matchUpdateTypes": ["minor", "patch"],
-      "matchCurrentVersion": "!/^0/",
+      "description": "Batch all non-major updates (including 0.x, Docker digests, and GitHub Action digests) into one weekly PR.",
+      "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
       "schedule": ["before 8am on monday"],
       "groupName": "Weekly Non-Major Updates",
       "groupSlug": "weekly-minor-patch"
     },
     {
-      "description": "Isolate internal RideR NuGet packages into a dedicated group so team updates aren't mixed with public ecosystem noise.",
+      "description": "Isolate internal RideR NuGet packages so internal updates arrive immediately without waiting for Monday.",
       "matchManagers": ["nuget"],
-      "matchPackagePatterns": ["^MCSynergy\\.RideR"],
+      "matchPackageNames": ["/^MCSynergy\\.RideR/"],
+      "minimumReleaseAge": null,
+      "schedule": ["at any time"],
       "groupName": "Internal RideR Updates",
       "groupSlug": "internal-rider-deps"
     },
     {
-      "description": "Force untagged or 'latest' Docker images to resolve to a precise semantic version tag whenever pinning digests.",
+      "description": "Keep .NET SDK, runtime images, and Microsoft/EF/Npgsql ecosystem packages on .NET 10 LTS (block STS v11).",
+      "matchPackageNames": [
+        "/^Microsoft\\./",
+        "/^System\\./",
+        "/^Npgsql\\.EntityFrameworkCore/",
+        "/^mcr\\.microsoft\\.com/dotnet//"
+      ],
+      "allowedVersions": "<11.0.0"
+    },
+    {
+      "description": "Group related major updates instead of opening separate PRs per sub-package.",
+      "matchUpdateTypes": ["major"],
+      "matchPackageNames": ["/^NATS\\.Client/"],
+      "groupName": "NATS.Client (major)",
+      "groupSlug": "nats-major"
+    },
+    {
+      "matchUpdateTypes": ["major"],
+      "matchPackageNames": ["/^Serilog/"],
+      "groupName": "Serilog (major)",
+      "groupSlug": "serilog-major"
+    },
+    {
+      "description": "Force untagged or 'latest' Docker images to resolve to a precise semantic version tag when pinning digests.",
       "matchDatasources": ["docker"],
       "matchCurrentVersion": "/^latest$/",
       "pinDigests": true
+    },
+    {
+      "description": "Ensure security vulnerability fixes ALWAYS override weekly batching and 3-day quarantine.",
+      "matchJsonata": ["$exists(vulnerabilityFixVersion) or isVulnerabilityAlert"],
+      "minimumReleaseAge": null,
+      "schedule": ["at any time"],
+      "groupName": "Security Fixes",
+      "groupSlug": "security-fixes",
+      "addLabels": ["security"],
+      "prPriority": 10
     }
   ]
 }
