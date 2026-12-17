@@ -23,8 +23,8 @@
     "enabled": true,
     "minimumReleaseAge": null,
     "schedule": ["at any time"],
-    "groupName": "Security Fixes",
-    "groupSlug": "security-fixes",
+    "groupName": null,
+    "semanticCommitType": "fix",
     "addLabels": ["security"],
     "prPriority": 10
   },
@@ -85,8 +85,8 @@
       "matchJsonata": ["$exists(vulnerabilityFixVersion) or isVulnerabilityAlert"],
       "minimumReleaseAge": null,
       "schedule": ["at any time"],
-      "groupName": "Security Fixes",
-      "groupSlug": "security-fixes",
+      "groupName": null,
+      "semanticCommitType": "fix",
       "addLabels": ["security"],
       "prPriority": 10
     }

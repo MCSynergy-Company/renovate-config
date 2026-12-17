@@ -23,7 +23,7 @@ This repository holds the centralized [Renovate](https://docs.renovatebot.com/) 
 
 * **Dual Advisory Sources**: Uses both GitHub Dependabot Alerts (`vulnerabilityAlerts`) and [OSV.dev](https://osv.dev) (`osvVulnerabilityAlerts`).
 * **Immediate Bypass**: Vulnerability fixes bypass the 3-day release-age buffer (`minimumReleaseAge: null`) and weekly schedule (`at any time`).
-* **Isolation**: Both `vulnerabilityAlerts` and a trailing `matchJsonata` rule force security updates into a dedicated **`Security Fixes`** PR (`security` label, `prPriority: 10`) so they are never swallowed into the weekly non-major batch.
+* **Isolation & Clear Titles**: Both `vulnerabilityAlerts` and a trailing `matchJsonata` rule force security updates out of weekly batching (`groupName: null`, `semanticCommitType: "fix"`, `security` label, `prPriority: 10`), so each vulnerable package opens an immediate, clearly named PR (e.g., `fix(deps): update dependency vite to v8.1.7`).
 
 ---
 
