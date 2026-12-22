@@ -52,12 +52,16 @@
       "groupSlug": "internal-rider-deps"
     },
     {
-      "description": "Keep .NET SDK, runtime images, and Microsoft/EF/Npgsql ecosystem packages on .NET 10 LTS (block STS v11).",
+      "description": "Keep .NET SDK, runtime images, and Microsoft/EF/Npgsql/Serilog/Swashbuckle ecosystem packages on .NET 10 LTS (block STS v11).",
       "matchPackageNames": [
         "/^Microsoft\\./",
         "/^System\\./",
         "/^Npgsql\\.EntityFrameworkCore/",
-        "/^mcr\\.microsoft\\.com/dotnet//"
+        "/^mcr\\.microsoft\\.com/dotnet//",
+        "/^Serilog\\.AspNetCore$/",
+        "/^Serilog\\.Extensions\\./",
+        "/^Swashbuckle\\.AspNetCore/",
+        "/^dotnet-sdk$/"
       ],
       "allowedVersions": "<11.0.0"
     },
